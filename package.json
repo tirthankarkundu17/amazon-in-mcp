@@ -1,0 +1,30 @@
+{
+  "name": "amazon-in-mcp",
+  "version": "0.1.0",
+  "description": "Local-first MCP server for Amazon India (amazon.in) with Human-in-the-Loop ordering",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "amazon-in-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "playwright": "^1.52.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
