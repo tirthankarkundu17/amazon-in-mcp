@@ -10,7 +10,7 @@ export function registerOrderTools(server: McpServer, ordersAdapter: OrdersAdapt
       description: "List recent amazon.in orders with status, order ID, date, total INR, and item summaries.",
       inputSchema: {
         timeFilter: z.string().optional().describe("e.g. last30, months3, year-2026"),
-        limit: z.number().int().min(1).max(50).optional(),
+        limit: z.number().int().min(1).max(250).optional(),
         statusFilter: z.enum(["all", "open", "delivered", "cancelled"]).optional(),
       },
       annotations: {

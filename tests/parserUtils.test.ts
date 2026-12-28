@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cleanText, extractAsin, parseInrPrice } from "../src/amazon/parserUtils.js";
+import {
+  cleanText,
+  extractAsin,
+  extractOrderDateFromText,
+  extractOrderTotalFromText,
+  parseInrPrice,
+} from "../src/amazon/parserUtils.js";
 
 describe("parserUtils", () => {
   it("parses Indian Rupee prices accurately", () => {
@@ -21,5 +27,17 @@ describe("parserUtils", () => {
   it("cleans whitespace", () => {
     expect(cleanText("  Hello   \n  Amazon\tIndia  ")).toBe("Hello Amazon India");
     expect(cleanText(undefined)).toBe("");
+  });
+
+  it("extracts order date from header and invoice text", () => {
+    expect(extractOrderDateFromText("Order placed 12 December 2026 Total ₹1,499.00")).toBe("12 December 2026");
+    expect(extractOrderDateFromText("Ordered on 2 November 2026")).toBe("2 November 2026");
+    expect(extractOrderDateFromText("")).toBe("");
+  });
+
+  it("extracts order total from header and summary text", () => {
+    expect(extractOrderTotalFromText("Order placed 12 December 2026 Total ₹1,499.00 Ship to Tirthankar")).toBe(1499);
+    expect(extractOrderTotalFromText("Grand Total: Rs. 2,349.50")).toBe(2349.5);
+    expect(extractOrderTotalFromText("No price here")).toBeNull();
   });
 });

@@ -26,3 +26,41 @@ export function extractAsin(asinOrUrl: string): string | null {
   const match = trimmed.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?:[/?#]|$)/i);
   return match ? match[1].toUpperCase() : null;
 }
+
+/**
+ * Extract a human-readable order date (e.g. "12 December 2026") from raw
+ * order-card header or order-details text, stripping labels like "Order placed".
+ */
+export function extractOrderDateFromText(raw: string | null | undefined): string {
+  const cleaned = cleanText(raw);
+  if (!cleaned) {
+    return "";
+  }
+  const dateMatch = cleaned.match(/\b(\d{1,2}\s+[A-Za-z]+\s+\d{4})\b/);
+  if (dateMatch) {
+    return dateMatch[1];
+  }
+  return cleaned.replace(/^(?:order\s+placed|ordered\s+on)\s*:?\s*/i, "").trim();
+}
+
+/**
+ * Extract an INR order total from raw order header or summary text when
+ * dedicated total selectors miss.
+ */
+export function extractOrderTotalFromText(raw: string | null | undefined): number | null {
+  const cleaned = cleanText(raw);
+  if (!cleaned) {
+    return null;
+  }
+  const labeledMatch = cleaned.match(
+    /(?:grand\s+total|order\s+total|total)\s*:?\s*(?:₹|Rs\.?)?\s*([\d,]+(?:\.\d{1,2})?)/i,
+  );
+  if (labeledMatch) {
+    return parseInrPrice(labeledMatch[1]);
+  }
+  const currencyMatch = cleaned.match(/(?:₹|Rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if (currencyMatch) {
+    return parseInrPrice(currencyMatch[1]);
+  }
+  return null;
+}
