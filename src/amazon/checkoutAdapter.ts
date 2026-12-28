@@ -8,7 +8,7 @@ import { assertWithinSpendCap, redactPii } from "../domain/safetyPolicy.js";
 import type { CheckoutSnapshot, OrderConfirmationResult } from "../domain/types.js";
 import { AmazonMcpError } from "../errors.js";
 import { detectChallenge } from "./challengeDetector.js";
-import { cleanText, extractAsin, parseInrPrice } from "./parserUtils.js";
+import { cleanText, extractAsin, extractOrderTotalFromText, parseInrPrice } from "./parserUtils.js";
 import { SELECTORS } from "./selectors.js";
 
 export interface PrepareOrderParams {
@@ -107,8 +107,32 @@ export class CheckoutAdapter {
       }
 
       await page.waitForLoadState("domcontentloaded").catch(() => null);
-      const grandTotalSelector = SELECTORS.checkout.grandTotal.join(", ");
-      await page.locator(grandTotalSelector).first().waitFor({ timeout: 10_000 }).catch(() => null);
+
+      // Amazon.in sometimes inserts a /checkout/byg ("Before You Go") upsell interstitial.
+      if (/\/checkout\/byg/i.test(page.url())) {
+        let skippedByg = false;
+        for (const skipSel of SELECTORS.checkout.bygSkipButton) {
+          const skipBtn = page.locator(skipSel).first();
+          if ((await skipBtn.isVisible().catch(() => false))) {
+            await skipBtn.click();
+            await page.waitForLoadState("domcontentloaded").catch(() => null);
+            skippedByg = true;
+            break;
+          }
+        }
+        if (!skippedByg || /\/checkout\/byg/i.test(page.url())) {
+          const tangoIngress = new URL(page.url()).searchParams.get("tangoIngressUrl");
+          if (tangoIngress) {
+            await safeGoto(page, new URL(tangoIngress, this.config.baseUrl).toString());
+          }
+        }
+      }
+
+      const summaryWaitSelector = [
+        ...SELECTORS.checkout.grandTotal,
+        ...SELECTORS.checkout.subtotalsTable,
+      ].join(", ");
+      await page.locator(summaryWaitSelector).first().waitFor({ timeout: 10_000 }).catch(() => null);
       await assertAuthenticated(page);
 
       return this.extractCheckoutSnapshotFromPage(page);
@@ -233,16 +257,16 @@ export class CheckoutAdapter {
 
   private async extractCheckoutSnapshotFromPage(page: Page): Promise<CheckoutSnapshot> {
     const grandTotalText = await readFirstInScope(page, SELECTORS.checkout.grandTotal);
-    const grandTotalInr = parseInrPrice(grandTotalText);
+    const subtotalsText = await readFirstInScope(page, SELECTORS.checkout.subtotalsTable);
+    const grandTotalInr =
+      parseInrPrice(grandTotalText) ?? extractOrderTotalFromText(subtotalsText);
     if (grandTotalInr === null) {
       throw new AmazonMcpError(
         "SELECTOR_NOT_FOUND",
         "Could not read checkout grand total from Amazon checkout page.",
-        { retryable: false },
+        { retryable: false, details: { url: page.url() } },
       );
     }
-
-    const subtotalsText = await readFirstInScope(page, SELECTORS.checkout.subtotalsTable);
     const deliveryMatch = subtotalsText.match(/(?:delivery|shipping)[^₹\d]*(?:₹|Rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/i);
     const discountMatch = subtotalsText.match(/(?:promotion|discount|coupon)[^₹\d-]*-?(?:₹|Rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/i);
     const deliveryFeeInr = deliveryMatch ? (parseInrPrice(deliveryMatch[1]) ?? 0) : 0;
