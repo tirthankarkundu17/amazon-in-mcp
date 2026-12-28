@@ -140,7 +140,36 @@ export const SELECTORS = {
     ],
   },
   checkout: {
-    placeOrderButton: ["input[name='placeYourOrder1']", "#submitOrderButtonId input"],
-    grandTotal: [".grand-total-price", "#subtotals-marketplace-table .grand-total-price"],
+    buyNowButton: ["#buy-now-button"],
+    placeOrderButton: ["input[name='placeYourOrder1']", "#submitOrderButtonId input", "#placeOrder input[type='submit']"],
+    grandTotal: [
+      ".grand-total-price",
+      "#subtotals-marketplace-table .grand-total-price",
+      "#order-summary-container .grand-total-price",
+    ],
+    subtotalsTable: ["#subtotals-marketplace-table", "#order-summary-container"],
+    shippingAddress: [
+      "#address-book-entry-0 .displayAddressUL",
+      "#spc-shipping-address",
+      "[data-testid='Address_select_ship_address']",
+      ".ship-to-address",
+    ],
+    paymentMethod: [
+      "#payment-information",
+      ".pmts-instrument-display-name",
+      "[data-testid='payment-method-section']",
+      "#spc-payment-method",
+    ],
+    itemRow: [
+      "#spc-orders .spc-order-item",
+      ".checkout-item-row",
+      "[data-testid='checkout-item-row']",
+    ],
+    itemTitle: [".a-text-bold", ".spc-item-title", "a[href*='/dp/']"],
+    itemPrice: [".a-color-price", ".spc-item-price"],
+    itemSeller: [".spc-sold-by", ".a-color-secondary:has-text('Sold by')"],
+    itemQuantity: [".item-quantity", ".spc-item-qty", "select[name*='quantity']"],
+    deliveryEstimate: ["#spc-orders .delivery-promise", ".promise-message", ".delivery-date"],
+    orderConfirmationId: ["#order-details-link", ".a-box-inner h4", "body"],
   },
 } as const;
