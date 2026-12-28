@@ -2,7 +2,7 @@
 
 A local-first **Model Context Protocol (MCP)** server for **Amazon India (`amazon.in`)** that lets AI assistants search and inspect products, check orders and tracking updates, manage the shopping cart, and prepare/place orders with mandatory **Human-in-the-Loop (HITL)** approval.
 
-> **Project Status:** Initial TypeScript scaffold and implementation stubs are in place. Adapter implementations will land in follow-up PRs.
+> **Project Status:** Working local MCP server for `amazon.in` with session management, catalog search, order history pagination & totals, cart management, and two-phase HITL checkout.
 
 ## Documentation
 
@@ -57,3 +57,49 @@ npm start
 ```
 
 The server communicates over `stdio` JSON-RPC and writes structured logs exclusively to `stderr`.
+
+## How to Use the MCP
+
+### 1. Build the Server
+
+Make sure you have built `dist/index.js` and installed Playwright's Chromium browser:
+
+```bash
+npm install
+npx playwright install chromium
+npm run build
+```
+
+### 2. Add to Your MCP Client Configuration
+
+Add `amazon-in` to your MCP client's server configuration (for example, `mcp_config.json` or `claude_desktop_config.json`), replacing `/path/to/amazon-in-mcp` with the path where you cloned this repository:
+
+```json
+{
+  "mcpServers": {
+    "amazon-in": {
+      "command": "node",
+      "args": ["/path/to/amazon-in-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+On Windows, use a path like `C:\\path\\to\\amazon-in-mcp\\dist\\index.js`. Restart or reconnect the MCP server in your client after saving (and after any `npm run build`).
+
+### 3. Sign In to Amazon.in
+
+1. Call `session_status` to check if your local browser profile is already signed in.
+2. If not authenticated, call `open_login_browser` to launch a visible Chrome window on `amazon.in`.
+3. Sign in manually (including any password, OTP, 2FA, or CAPTCHA).
+4. Call `session_status` again to confirm `authenticated: true` and check your active delivery pincode.
+
+Your session cookies are stored locally in a persistent Chromium profile outside the repository (`%LOCALAPPDATA%\amazon-in-mcp` on Windows, `~/Library/Application Support/amazon-in-mcp` on macOS, or `~/.local/share/amazon-in-mcp` on Linux).
+
+### 4. Common Workflows
+
+- **Set delivery location:** Call `set_delivery_pincode` with a 6-digit Indian pincode for accurate stock and delivery ETAs.
+- **Browse & compare products:** Use `search_products` and `get_product_details` (accepts an ASIN or `amazon.in` URL).
+- **Check order history:** Use `list_orders` (supports `timeFilter` such as `last30`, `months3`, `year-2026`, `limit` up to `250`, and `statusFilter`) and `get_order_details` for tracking milestones.
+- **Manage cart:** Use `get_cart`, `add_to_cart`, `update_cart_item`, and `remove_cart_item`.
+- **Two-phase HITL checkout:** Call `prepare_order` to generate a checkout preview and `checkoutIntentId`, review the total, then pass the token to `confirm_order` (or `cancel_checkout_intent` to abort).
