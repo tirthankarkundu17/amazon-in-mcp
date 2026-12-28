@@ -5,8 +5,9 @@
 export const SELECTORS = {
   auth: {
     accountName: ["#nav-link-accountList-nav-line-1"],
+    navAccountLink: ["#nav-link-accountList"],
     signInForm: ["form[name='signIn']", "#ap_email", "#ap_password"],
-    otpForm: ["#auth-mfa-otpcode", "form#auth-mfa-form"],
+    otpForm: ["#auth-mfa-otpcode", "form#auth-mfa-form", "input[name='otpCode']"],
     captchaForm: ["form[action*='validateCaptcha']", "#captchacharacters"],
   },
   location: {
@@ -34,6 +35,19 @@ export const SELECTORS = {
   },
   orders: {
     orderCard: [".order-card", ".js-order-card"],
+    orderId: [".yohtmlc-order-id span[dir='ltr']", ".yohtmlc-order-id bdi", ".yohtmlc-order-id"],
+    orderDate: [".order-info .a-column:first-child .value", ".a-box-group .order-info .a-span3 .value"],
+    orderTotal: [".yohtmlc-order-total .value", ".order-info .a-span2 .value"],
+    orderStatus: [".yohtmlc-shipment-status-primary-text", ".delivery-box__primary-text", ".shipment-top-row h3"],
+    deliveryEstimate: [".yohtmlc-shipment-status-secondary-text", ".delivery-box__secondary-text"],
+    itemLink: [".yohtmlc-product-title a", ".a-fixed-left-grid-col .a-link-normal[href*='/dp/']"],
+    itemQuantity: [".item-view-qty", ".product-image__qty"],
+    trackingMilestone: [
+      "#tracking-events-container .tracking-event-row",
+      ".milestone-primaryMessage",
+      "[data-test-id='tracking-event']",
+      ".pt-promise-main-slot",
+    ],
   },
   checkout: {
     placeOrderButton: ["input[name='placeYourOrder1']", "#submitOrderButtonId input"],

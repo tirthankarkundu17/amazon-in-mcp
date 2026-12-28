@@ -1,29 +1,70 @@
-import type { BrowserContext, Page } from "playwright";
+import fs from "node:fs/promises";
+import { chromium, type BrowserContext, type Page } from "playwright";
 import type { AppConfig } from "../config.js";
-import { notImplemented } from "../errors.js";
+import { logger } from "../logger.js";
 
 export class BrowserManager {
   private context: BrowserContext | null = null;
+  private currentHeadless: boolean | null = null;
 
   constructor(private readonly config: AppConfig) {}
 
-  async getPage(_options?: { headed?: boolean }): Promise<Page> {
-    // TODO(PR): Launch or reuse Playwright persistent context at config.profileDir.
-    // Close & relaunch if switching between headless and headed mode is required.
-    void this.config;
-    void this.context;
-    notImplemented("BrowserManager.getPage");
+  async getPage(options?: { headed?: boolean }): Promise<Page> {
+    const desiredHeadless = options?.headed ? false : this.config.headless;
+
+    if (this.context && this.currentHeadless !== desiredHeadless) {
+      logger.info("Relaunching browser context to switch visibility mode", {
+        fromHeadless: this.currentHeadless,
+        toHeadless: desiredHeadless,
+      });
+      await this.close();
+    }
+
+    if (!this.context) {
+      await fs.mkdir(this.config.profileDir, { recursive: true });
+      logger.info("Launching persistent Chromium context", {
+        profileDir: this.config.profileDir,
+        headless: desiredHeadless,
+      });
+      this.context = await chromium.launchPersistentContext(this.config.profileDir, {
+        headless: desiredHeadless,
+        viewport: { width: 1366, height: 860 },
+        locale: "en-IN",
+        timezoneId: "Asia/Kolkata",
+      });
+      this.currentHeadless = desiredHeadless;
+      this.context.on("close", () => {
+        this.context = null;
+        this.currentHeadless = null;
+      });
+    }
+
+    const pages = this.context.pages();
+    const existing = pages.find((p) => !p.isClosed());
+    if (existing) {
+      return existing;
+    }
+    return await this.context.newPage();
   }
 
-  async bringToFront(): Promise<void> {
-    // TODO(PR): Relaunch in headed mode if headless and focus active page for user handoff.
-    notImplemented("BrowserManager.bringToFront");
+  async bringToFront(): Promise<Page> {
+    const page = await this.getPage({ headed: true });
+    await page.bringToFront();
+    return page;
   }
 
   async close(): Promise<void> {
     if (this.context) {
-      await this.context.close();
-      this.context = null;
+      try {
+        await this.context.close();
+      } catch (err) {
+        logger.warn("Error closing browser context", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      } finally {
+        this.context = null;
+        this.currentHeadless = null;
+      }
     }
   }
 }
