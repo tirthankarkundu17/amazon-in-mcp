@@ -135,6 +135,7 @@ export class OrdersAdapter {
           break;
         }
         seenUrls.add(nextUrl);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
         await safeGoto(page, nextUrl);
         await assertAuthenticated(page);
       }
