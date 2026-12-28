@@ -48,7 +48,11 @@ export class BrowserManager {
   }
 
   async bringToFront(): Promise<Page> {
+    const previousUrl = this.context?.pages().find((p) => !p.isClosed())?.url();
     const page = await this.getPage({ headed: true });
+    if (previousUrl && previousUrl.startsWith("http") && page.url() === "about:blank") {
+      await page.goto(previousUrl, { waitUntil: "domcontentloaded" }).catch(() => null);
+    }
     await page.bringToFront();
     return page;
   }
