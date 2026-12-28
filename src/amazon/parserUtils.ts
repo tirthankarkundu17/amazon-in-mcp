@@ -64,3 +64,41 @@ export function extractOrderTotalFromText(raw: string | null | undefined): numbe
   }
   return null;
 }
+
+/**
+ * Parse a star rating from text like "4.3 out of 5 stars" or "4.5".
+ */
+export function parseRating(raw: string | null | undefined): number | null {
+  const cleaned = cleanText(raw);
+  if (!cleaned) {
+    return null;
+  }
+  const match = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:out of 5|stars?)?/i);
+  if (!match) {
+    return null;
+  }
+  const value = Number.parseFloat(match[1]);
+  return Number.isFinite(value) && value >= 0 && value <= 5 ? value : null;
+}
+
+/**
+ * Parse a review count from text like "1,234 ratings", "(4,567)", or "1.2K".
+ */
+export function parseReviewCount(raw: string | null | undefined): number | null {
+  const cleaned = cleanText(raw);
+  if (!cleaned) {
+    return null;
+  }
+  const compactMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*([KM])\b/i);
+  if (compactMatch) {
+    const num = Number.parseFloat(compactMatch[1]);
+    const mult = compactMatch[2].toUpperCase() === "M" ? 1_000_000 : 1_000;
+    return Number.isFinite(num) ? Math.round(num * mult) : null;
+  }
+  const intMatch = cleaned.match(/[\d,]+/);
+  if (!intMatch) {
+    return null;
+  }
+  const value = Number.parseInt(intMatch[0].replace(/,/g, ""), 10);
+  return Number.isFinite(value) ? value : null;
+}
