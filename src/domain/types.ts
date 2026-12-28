@@ -76,6 +76,7 @@ export interface CheckoutSnapshot {
     asin: string;
     title: string;
     variant?: string;
+    seller?: string;
     qty: number;
     unitPriceInr: number;
   }>;

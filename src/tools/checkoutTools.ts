@@ -114,17 +114,34 @@ export function registerCheckoutTools(
         assertWithinSpendCap(intent.snapshot.grandTotalInr, config.maxOrderAmountInr);
         intentStore.transitionState(intent.id, "SUBMITTING");
 
-        const result = await checkoutAdapter.submitOrHandoffOrder(intent.snapshotHash);
-        intentStore.transitionState(intent.id, result.state);
+        let result;
+        try {
+          result = await checkoutAdapter.submitOrHandoffOrder(intent.snapshotHash);
+        } catch (err) {
+          if (err instanceof AmazonMcpError && err.code === "CHECKOUT_DRIFT") {
+            intentStore.transitionState(intent.id, "ABORTED_MISMATCH");
+          } else {
+            intentStore.transitionState(intent.id, "UNCERTAIN");
+          }
+          throw err;
+        }
+
+        const finalResult = { ...result, intentId: intent.id };
+        if (finalResult.state !== "HUMAN_PAYMENT_REQUIRED" && finalResult.state !== "SUBMITTING") {
+          intentStore.transitionState(intent.id, finalResult.state);
+        } else if (finalResult.state === "HUMAN_PAYMENT_REQUIRED") {
+          intentStore.transitionState(intent.id, "HUMAN_PAYMENT_REQUIRED");
+        }
+
         await auditLog.record({
           tool: "confirm_order",
           action: "order_confirm_attempted",
           intentId: intent.id,
-          orderId: result.orderId,
-          totalInr: result.totalChargedInr ?? intent.snapshot.grandTotalInr,
-          status: result.state,
+          orderId: finalResult.orderId,
+          totalInr: finalResult.totalChargedInr ?? intent.snapshot.grandTotalInr,
+          status: finalResult.state,
         });
-        return jsonResult(result);
+        return jsonResult(finalResult);
       } catch (err) {
         return formatToolError(err);
       }
