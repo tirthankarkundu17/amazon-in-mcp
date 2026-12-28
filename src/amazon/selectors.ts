@@ -141,13 +141,30 @@ export const SELECTORS = {
   },
   checkout: {
     buyNowButton: ["#buy-now-button"],
+    bygSkipButton: [
+      "#byg-no-thanks",
+      "a[href*='/checkout/entry/']",
+      "input[name='proceedToRetailCheckout']",
+      "button:has-text('No thanks')",
+      "a:has-text('No thanks')",
+    ],
     placeOrderButton: ["input[name='placeYourOrder1']", "#submitOrderButtonId input", "#placeOrder input[type='submit']"],
     grandTotal: [
       ".grand-total-price",
       "#subtotals-marketplace-table .grand-total-price",
       "#order-summary-container .grand-total-price",
+      "#subtotals-marketplace-table tr:last-child .a-text-right",
+      "#spc-order-summary .grand-total-price",
+      "[data-testid='order-summary'] .a-color-price",
+      ".order-summary-grand-total",
     ],
-    subtotalsTable: ["#subtotals-marketplace-table", "#order-summary-container"],
+    subtotalsTable: [
+      "#subtotals-marketplace-table",
+      "#order-summary-container",
+      "#spc-order-summary",
+      "[data-testid='order-summary']",
+      "#checkout-subtotals",
+    ],
     shippingAddress: [
       "#address-book-entry-0 .displayAddressUL",
       "#spc-shipping-address",
