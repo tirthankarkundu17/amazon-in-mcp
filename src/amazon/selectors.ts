@@ -65,11 +65,14 @@ export const SELECTORS = {
     addToCartButton: ["#add-to-cart-button"],
   },
   cart: {
-    itemRow: ["div[data-name='Active Items'] div[data-asin]", ".sc-list-item[data-asin]"],
+    itemRow: [
+      "#sc-active-cart div[data-name='Active Items'] div[data-asin]",
+      "#sc-active-cart .sc-list-item[data-asin]",
+    ],
     itemTitle: [
-      ".sc-product-title",
       ".a-truncate-full",
-      ".a-truncate-cut",
+      ".sc-product-title .a-truncate-cut",
+      ".sc-product-title",
       "a.sc-product-link span",
     ],
     itemVariant: [".sc-product-variation .sc-product-variation-value"],
@@ -92,6 +95,13 @@ export const SELECTORS = {
       ".sc-subtotal .sc-price",
     ],
     productQuantitySelect: ["select#quantity", "#selectQuantity select[name='quantity']"],
+    addToCartConfirm: [
+      "#sw-gtc",
+      "#attach-sidesheet-checkout-button",
+      "#NATC_SMART_WAGON_CONF_MSG_SUCCESS",
+      "#huc-v2-order-row-confirm-text",
+    ],
+    warrantyNoThanks: ["#attachSiNoCoverage", "input[aria-labelledby='attachSiNoCoverage-announce']"],
     proceedToCheckout: ["input[name='proceedToRetailCheckout']"],
   },
   orders: {

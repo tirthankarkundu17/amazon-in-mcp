@@ -91,7 +91,11 @@ export class CartAdapter {
       await safeGoto(page, productUrl);
       await assertNoBlockingChallenge(page);
 
-      const addButton = page.locator(SELECTORS.product.addToCartButton[0]).first();
+      const visibleAddBtn = page.locator(`${SELECTORS.product.addToCartButton[0]}:visible`).first();
+      const addButton =
+        (await visibleAddBtn.count().catch(() => 0)) > 0
+          ? visibleAddBtn
+          : page.locator(SELECTORS.product.addToCartButton[0]).first();
       if ((await addButton.count().catch(() => 0)) === 0) {
         throw new AmazonMcpError(
           "SELECTOR_NOT_FOUND",
@@ -111,7 +115,21 @@ export class CartAdapter {
       }
 
       await addButton.click();
-      await page.waitForTimeout(1200);
+
+      // Dismiss optional protection-plan / warranty sheet if Amazon prompts for it.
+      await page.waitForTimeout(1000);
+      for (const noThanksSel of SELECTORS.cart.warrantyNoThanks) {
+        const noThanksBtn = page.locator(noThanksSel).first();
+        if ((await noThanksBtn.isVisible().catch(() => false))) {
+          await noThanksBtn.click().catch(() => null);
+          break;
+        }
+      }
+
+      // Wait for Amazon's add-to-cart confirmation banner or side-sheet before loading cart.
+      const confirmSelector = SELECTORS.cart.addToCartConfirm.join(", ");
+      await page.locator(confirmSelector).first().waitFor({ timeout: 5000 }).catch(() => null);
+      await page.waitForLoadState("domcontentloaded").catch(() => null);
 
       await safeGoto(page, this.cartUrl);
       await assertNoBlockingChallenge(page);
@@ -278,6 +296,9 @@ export class CartAdapter {
         const priceText = await readFirstInScope(row, SELECTORS.cart.itemPrice);
         const availText = await readFirstInScope(row, SELECTORS.cart.itemAvailability);
         const quantity = await this.readRowQuantity(row);
+        if (quantity <= 0) {
+          continue;
+        }
 
         items.push({
           asin,
