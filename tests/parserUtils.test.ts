@@ -5,7 +5,10 @@ import {
   extractOrderDateFromText,
   extractOrderTotalFromText,
   parseInrPrice,
+  parseRating,
+  parseReviewCount,
 } from "../src/amazon/parserUtils.js";
+import { buildSearchUrl } from "../src/amazon/searchAdapter.js";
 
 describe("parserUtils", () => {
   it("parses Indian Rupee prices accurately", () => {
@@ -39,5 +42,35 @@ describe("parserUtils", () => {
     expect(extractOrderTotalFromText("Order placed 12 December 2026 Total ₹1,499.00 Ship to Tirthankar")).toBe(1499);
     expect(extractOrderTotalFromText("Grand Total: Rs. 2,349.50")).toBe(2349.5);
     expect(extractOrderTotalFromText("No price here")).toBeNull();
+  });
+
+  it("parses ratings and review counts", () => {
+    expect(parseRating("4.3 out of 5 stars")).toBe(4.3);
+    expect(parseRating("4.5")).toBe(4.5);
+    expect(parseRating("No rating")).toBeNull();
+
+    expect(parseReviewCount("1,234 ratings")).toBe(1234);
+    expect(parseReviewCount("(2.5K)")).toBe(2500);
+    expect(parseReviewCount("1.2M")).toBe(1_200_000);
+    expect(parseReviewCount("")).toBeNull();
+  });
+
+  it("builds amazon.in search URLs with filters and sorting", () => {
+    const url = new URL(
+      buildSearchUrl("https://www.amazon.in", {
+        query: "mechanical keyboard",
+        minPriceInr: 2000,
+        maxPriceInr: 5000,
+        primeOnly: true,
+        sort: "price_asc",
+        page: 2,
+      }),
+    );
+
+    expect(url.pathname).toBe("/s");
+    expect(url.searchParams.get("k")).toBe("mechanical keyboard");
+    expect(url.searchParams.get("page")).toBe("2");
+    expect(url.searchParams.get("s")).toBe("price-asc-rank");
+    expect(url.searchParams.get("rh")).toBe("p_85:10440599031,p_36:200000-500000");
   });
 });

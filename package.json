@@ -1,6 +1,6 @@
 {
   "name": "amazon-in-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first MCP server for Amazon India (amazon.in) with Human-in-the-Loop ordering",
   "type": "module",
   "main": "dist/index.js",
