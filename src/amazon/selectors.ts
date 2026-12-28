@@ -19,8 +19,19 @@ export const SELECTORS = {
   },
   search: {
     resultCard: ["div[data-component-type='s-search-result'][data-asin]"],
-    title: ["h2 a span", "h2 span"],
-    titleLink: ["h2 a", "a.a-link-normal.s-no-outline"],
+    title: [
+      "div[data-cy='title-recipe'] a h2 span",
+      "a.s-line-clamp-2 span",
+      "a h2 span",
+      "h2 a span",
+      "h2 span",
+    ],
+    titleLink: [
+      "div[data-cy='title-recipe'] a.a-link-normal",
+      "a.s-line-clamp-2",
+      "h2 a",
+      "a.a-link-normal.s-no-outline",
+    ],
     priceWhole: [".a-price:not([data-a-strike='true']) .a-offscreen", ".a-price .a-offscreen"],
     mrpPrice: [".a-price[data-a-strike='true'] .a-offscreen", ".a-text-price .a-offscreen"],
     rating: ["span[aria-label*='out of 5 stars']", ".a-icon-alt"],

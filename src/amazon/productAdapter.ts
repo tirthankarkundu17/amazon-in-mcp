@@ -188,9 +188,9 @@ export class ProductAdapter {
 
       for (let i = 0; i < count; i += 1) {
         const row = rows.nth(i);
-        const label =
-          cleanText(await row.getAttribute("title").catch(() => null)) ||
-          cleanText(await row.textContent().catch(() => null));
+        const rawTitle = cleanText(await row.getAttribute("title").catch(() => null));
+        const rawInner = cleanText(await row.innerText().catch(() => null));
+        const label = rawTitle.replace(/^Click to select\s+/i, "").trim() || rawInner;
         if (!label || seen.has(label)) {
           continue;
         }
